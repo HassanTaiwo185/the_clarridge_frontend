@@ -332,7 +332,7 @@ function Apply() {
               />
             </div>
 
-            <label className="fw-semibold small mb-1 d-block">Upload your Answer Statement Of purpose</label>
+            <label className="fw-semibold small mb-1 d-block">Upload Statement Of purpose</label>
             <div
               className="border rounded p-3 d-flex justify-content-between align-items-center"
               style={{ backgroundColor: "#f8f9fb", cursor: "pointer" }}
