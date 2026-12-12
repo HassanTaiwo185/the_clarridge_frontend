@@ -409,7 +409,7 @@ function ApplicationsManage() {
               </dd>
 
               <dt className="text-muted">
-                Applicants — Five-Year Goals
+                Statement of purpose
               </dt>
 
               <dd>
@@ -480,7 +480,7 @@ function ApplicationsManage() {
                 rel="noopener noreferrer"
                 className="btn btn-navy w-100 mb-2"
               >
-                View Applicants — Five-Year Goals
+                View Applicants — Statement of purpose
 
               </a>
             )}
@@ -493,7 +493,7 @@ function ApplicationsManage() {
                 rel="noopener noreferrer"
                 className="btn btn-navy w-100 mb-2"
               >
-                View CV / Transcript
+                View CV 
               </a>
             )}
 
