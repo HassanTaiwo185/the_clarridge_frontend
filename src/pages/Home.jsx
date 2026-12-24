@@ -22,6 +22,32 @@ function initials(name) {
   return name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
 }
 
+const STORY_WORD_LIMIT = 100;
+
+function TestimonialText({ content }) {
+  const [expanded, setExpanded] = useState(false);
+  const words = (content || "").trim().split(/\s+/);
+  const isLong = words.length > STORY_WORD_LIMIT;
+  const text = isLong && !expanded ? `${words.slice(0, STORY_WORD_LIMIT).join(" ")}...` : content;
+
+  return (
+    <>
+      <p className="text-muted mb-0" style={{ lineHeight: 1.6, overflowWrap: "anywhere" }}>{text}</p>
+      {isLong && (
+        <button
+          type="button"
+          className="btn btn-link small fw-semibold text-decoration-none p-0 mt-2"
+          style={{ color: "var(--clarridge-gold)", fontSize: "0.875rem" }}
+          aria-expanded={expanded}
+          onClick={() => setExpanded((prev) => !prev)}
+        >
+          {expanded ? "See less" : "See more"}
+        </button>
+      )}
+    </>
+  );
+}
+
 const OBSERVATORY_TABS = [
   { value: "featured", label: "Featured" },
   { value: "research", label: "Research" },
@@ -518,7 +544,7 @@ function Home() {
                               <div className="small" style={{ color: "var(--clarridge-gold)" }}>{t.programme}</div>
                             </div>
                           </div>
-                          <p className="text-muted mb-0" style={{ lineHeight: 1.6 }}>{t.content}</p>
+                          <TestimonialText content={t.content} />
                         </div>
                       </div>
                     ))}
@@ -618,7 +644,19 @@ function Home() {
                 {(selectedProgramme.start_date || selectedProgramme.end_date) && (
                   <p className="small text-muted mb-4">{selectedProgramme.start_date || "—"} → {selectedProgramme.end_date || "—"}</p>
                 )}
-                <button type="button" className="btn w-100 fw-bold py-2" style={{ backgroundColor: "var(--clarridge-gold)", borderColor: "var(--clarridge-gold)", color: "#fff" }} onClick={() => navigate("/apply")}>Apply Now</button>
+                <button
+                  type="button"
+                  className="btn w-100 fw-bold py-2"
+                  disabled={selectedProgramme.status === "completed"}
+                  style={
+                    selectedProgramme.status === "completed"
+                      ? { backgroundColor: "#adb5bd", borderColor: "#adb5bd", color: "#fff" }
+                      : { backgroundColor: "var(--clarridge-gold)", borderColor: "var(--clarridge-gold)", color: "#fff" }
+                  }
+                  onClick={() => navigate("/apply")}
+                >
+                  Apply Now
+                </button>
               </div>
             </div>
           </div>
