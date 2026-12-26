@@ -1,13 +1,17 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import useForm from "../hooks/useForm";
 import validateLogin from "../hooks/useLoginValidation";
 import { loginUser } from "../api/auth";
 import { ACCESS_TOKEN, REFRESH_TOKEN } from "../api/constants";
 import { parseJwt } from "../utils/jwt";
+import { parseApiError } from "../utils/apiErrors";
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // e.g. "Your password has been reset" after coming back from Forgot Password
+  const successMessage = location.state?.message;
   const [submitting, setSubmitting] = useState(false);
   const [slowStart, setSlowStart] = useState(false);
   const [serverError, setServerError] = useState("");
@@ -58,10 +62,9 @@ function Login() {
       if (err.response?.status === 401) {
         const backendMessage = err.response.data?.detail;
         setServerError(backendMessage || "Incorrect email or password.");
-      } else if (err.response?.data) {
-        setServerError("Something went wrong. Please try again.");
       } else {
-        setServerError("Unable to reach the server. Please check your connection.");
+        // 429 too many attempts, 503 temporarily unavailable, network errors, etc.
+        setServerError(parseApiError(err).message || "Something went wrong. Please try again.");
       }
     } finally {
       if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
@@ -83,6 +86,10 @@ function Login() {
           <h2 className="text-navy fw-bold">Welcome back</h2>
           <p className="text-muted">Log in to your account</p>
         </div>
+
+        {successMessage && !serverError && (
+          <div className="alert alert-success py-2 small">{successMessage}</div>
+        )}
 
         {serverError && (
           <div className="alert alert-danger py-2 small">{serverError}</div>

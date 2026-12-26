@@ -3,6 +3,7 @@ import Home from '../pages/Home';
 import Signup from '../pages/Signup';
 import VerifyEmail from '../pages/VerifyEmail';
 import Login from '../pages/Login';
+import ForgotPassword from '../pages/ForgotPassword';
 import EmailVerifiedConfirmation from '../pages/EmailVerifiedConfirmation';
 import Dashboard from '../pages/Dashboard';
 import AdminRoute from './AdminRoute';
@@ -47,6 +48,7 @@ export default function AppRoutes() {
       <Route path="/signup" element={<Signup />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/verified" element={<EmailVerifiedConfirmation />} />
       <Route path="/observatory/:slug" element={<ObservatoryPostDetail />} />
       <Route path="/opportunities" element={<Opportunities />} />
