@@ -6,6 +6,7 @@ const navItems = [
   { label: "Dashboard", path: "/admin" },
   { label: "Programmes", path: "/admin/programmes" },
   { label: "Applications", path: "/admin/applications" },
+  { label: "Reports", path: "/admin/reports" },
   { label: "Opportunities", path: "/admin/opportunities" },
   { label: "Articles", path: "/admin/articles" },
   { label: "Collegium", path: "/admin/collegium" },

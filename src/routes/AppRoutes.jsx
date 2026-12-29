@@ -31,6 +31,7 @@ import Donate from '../pages/Donate';
 import NotFound from '../pages/NotFound';
 import TeamManage from '../pages/admin/TeamManage';
 import ImpactManage from '../pages/admin/ImpactManage';
+import ApplicationReports from '../pages/admin/ApplicationReports';
 
 
 
@@ -71,6 +72,7 @@ export default function AppRoutes() {
         <Route index element={<DashboardOverview />} />
         <Route path="programmes" element={<ProgrammesManage />} />
         <Route path="applications" element={<ApplicationsManage />} />
+        <Route path="reports" element={<ApplicationReports />} />
         <Route path="collegium" element={<CollegiumManage />} />
         <Route path="testimonials" element={<TestimonialsManage />} />
         <Route path="articles" element={<ArticlesManage />} />

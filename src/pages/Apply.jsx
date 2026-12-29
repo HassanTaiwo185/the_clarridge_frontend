@@ -1,29 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PublicNavbar from "../components/PublicNavbar";
 import { submitApplication } from "../api/applications";
-import { getPublicProgrammes } from "../api/public";
-import { COUNTRIES, NIGERIAN_STATES, UNIVERSITIES, COURSES } from "../utils/applicationOptions";
-import { isRealPdf, notRealPdfMessage } from "../utils/fileChecks";
 
 const STEPS = ["Personal Info", "Documents", "Review"];
 const MAX_FILE_SIZE_MB = 5;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
-
-// One clear message from the server's response, naming every field with a problem
-function applicationErrorMessage(err) {
-  const response = err.response;
-  if (!response) return "Unable to reach the server. Please check your connection and try again.";
-  if (response.status === 429) {
-    return "You've submitted several applications recently. Please try again in about an hour.";
-  }
-  if (response.status >= 500 || typeof response.data !== "object") {
-    return "We couldn't receive your application just now. Please try again in a few minutes.";
-  }
-  return Object.entries(response.data)
-    .map(([field, messages]) => `${field.replaceAll("_", " ")}: ${[].concat(messages).join(" ")}`)
-    .join("\n");
-}
 
 function Apply() {
   const navigate = useNavigate();
@@ -40,20 +22,7 @@ function Apply() {
     level: "",
     cgpa: "",
     course_of_study: "",
-    programme: "",
-    track: "",
-    country: "Nigeria",
-    state: "",
-    academic_status: "",
-    cgpa_scale: "5.0",
   });
-  const [openProgrammes, setOpenProgrammes] = useState([]);
-
-  useEffect(() => {
-    getPublicProgrammes()
-      .then((res) => setOpenProgrammes(res.data.filter((p) => p.status === "open")))
-      .catch(() => setError("Unable to load programmes. Please refresh the page."));
-  }, []);
   const [passportPhoto, setPassportPhoto] = useState(null);
   const [cvTranscript, setCvTranscript] = useState(null);
   const [statementOfPurpose, setStatementOfPurpose] = useState(null);
@@ -75,23 +44,15 @@ function Apply() {
     setPassportPhoto(file);
   };
 
-  const handleCvTranscriptChange = async (e) => {
-    const input = e.target;
-    const file = input.files[0];
+  const handleCvTranscriptChange = (e) => {
+    const file = e.target.files[0];
     if (!file) return;
 
     if (file.size > MAX_FILE_SIZE_BYTES) {
       setError(
         `CV/Transcript is too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Please upload a PDF under ${MAX_FILE_SIZE_MB}MB.`
       );
-      input.value = "";
-      setCvTranscript(null);
-      return;
-    }
-
-    if (!(await isRealPdf(file))) {
-      setError(notRealPdfMessage("CV / transcript", file.name));
-      input.value = "";
+      e.target.value = "";
       setCvTranscript(null);
       return;
     }
@@ -100,23 +61,15 @@ function Apply() {
     setCvTranscript(file);
   };
 
-  const handleStatementOfPurposeChange = async (e) => {
-    const input = e.target;
-    const file = input.files[0];
+  const handleStatementOfPurposeChange = (e) => {
+    const file = e.target.files[0];
     if (!file) return;
 
     if (file.size > MAX_FILE_SIZE_BYTES) {
       setError(
         `Statement of Purpose is too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Please upload a PDF under ${MAX_FILE_SIZE_MB}MB.`
       );
-      input.value = "";
-      setStatementOfPurpose(null);
-      return;
-    }
-
-    if (!(await isRealPdf(file))) {
-      setError(notRealPdfMessage("statement of purpose", file.name));
-      input.value = "";
+      e.target.value = "";
       setStatementOfPurpose(null);
       return;
     }
@@ -133,21 +86,11 @@ function Apply() {
         !form.phone_number.trim() ||
         !form.date_of_birth ||
         !form.university.trim() ||
-        (form.academic_status === "undergraduate" && !form.level) ||
-        !form.programme ||
-        !form.track ||
-        !form.country ||
-        !form.state.trim() ||
-        !form.academic_status ||
+        !form.level.trim() ||
         !form.cgpa.trim() ||
         !form.course_of_study.trim()
       ) {
         setError("Please fill in all personal information fields.");
-        return false;
-      }
-      const cgpa = Number(form.cgpa);
-      if (Number.isNaN(cgpa) || cgpa < 0 || cgpa > Number(form.cgpa_scale)) {
-        setError(`Enter your CGPA as a number between 0 and ${form.cgpa_scale}.`);
         return false;
       }
     }
@@ -181,10 +124,7 @@ function Apply() {
       data.append("phone_number", form.phone_number);
       data.append("date_of_birth", form.date_of_birth);
       data.append("university", form.university);
-      data.append("level", form.academic_status === "undergraduate" ? form.level : "");
-      for (const key of ["programme", "track", "country", "state", "academic_status", "cgpa_scale"]) {
-        data.append(key, form[key]);
-      }
+      data.append("level", form.level);
       data.append("cgpa", form.cgpa);
       data.append("course_of_study", form.course_of_study);
       data.append("statement_of_purpose", statementOfPurpose);
@@ -200,30 +140,17 @@ function Apply() {
         },
       });
     } catch (err) {
-      setError(applicationErrorMessage(err));
+      const backendData = err.response?.data;
+      if (backendData) {
+        const firstError = Object.values(backendData)[0];
+        setError(Array.isArray(firstError) ? firstError[0] : String(firstError));
+      } else {
+        setError("Unable to submit your application. Please try again.");
+      }
     } finally {
       setSubmitting(false);
     }
   };
-
-  const setField = (name, value, extra = {}) => setForm((f) => ({ ...f, ...extra, [name]: value }));
-
-  const select = (label, name, options, reset) => (
-    <div className="col-md-6">
-      <label htmlFor={name} className="fw-semibold small mb-1 d-block">{label}</label>
-      <select id={name} className="form-select" value={form[name]} onChange={(e) => setField(name, e.target.value, reset)}>
-        <option value="">Select...</option>
-        {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-      </select>
-    </div>
-  );
-
-  const input = (label, name, props) => (
-    <div className="col-md-6">
-      <label htmlFor={name} className="fw-semibold small mb-1 d-block">{label}</label>
-      <input id={name} type="text" className="form-control" value={form[name]} onChange={(e) => setField(name, e.target.value)} {...props} />
-    </div>
-  );
 
   return (
     <div>
@@ -262,7 +189,7 @@ function Apply() {
           ))}
         </div>
 
-        {error && <div className="alert alert-danger" style={{ whiteSpace: "pre-line" }}>{error}</div>}
+        {error && <div className="alert alert-danger">{error}</div>}
 
         {currentStep === 0 && (
           <div>
@@ -311,22 +238,49 @@ function Apply() {
               </div>
             </div>
             <div className="row g-3 mb-3">
-              {select("Programme", "programme", openProgrammes.map((p) => [p.id, p.name]))}
-              {select("Track", "track", [["finance", "Finance"], ["technology", "Technology"], ["law", "Law"]])}
-              {select("Country", "country", COUNTRIES.map((c) => [c, c]), { state: "" })}
-              {form.country === "Nigeria"
-                ? select("State of Residence", "state", NIGERIAN_STATES.map((n) => [n, n]))
-                : input("State / Region", "state")}
-              {input("University", "university", { list: "universities", placeholder: "Start typing, then pick from the list" })}
-              {input("Course of Study", "course_of_study", { list: "courses", placeholder: "e.g. Law" })}
-              {select("Academic Status", "academic_status", [["undergraduate", "Undergraduate"], ["graduate", "Graduate"]])}
-              {form.academic_status === "undergraduate" &&
-                select("Level", "level", [100, 200, 300, 400, 500, 600].map((l) => [`${l} Level`, `${l} Level`]))}
-              {select("CGPA Scale", "cgpa_scale", [["5.0", "Out of 5.0"], ["4.0", "Out of 4.0"]])}
-              {input("CGPA", "cgpa", { inputMode: "decimal", placeholder: "e.g. 4.25" })}
+              <div className="col-md-6">
+                <label className="fw-semibold small mb-1 d-block">University</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="Enter your university"
+                  value={form.university}
+                  onChange={(e) => setForm({ ...form, university: e.target.value })}
+                />
+              </div>
+              <div className="col-md-6">
+                <label className="fw-semibold small mb-1 d-block">Course of Study</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="e.g. Law"
+                  value={form.course_of_study}
+                  onChange={(e) => setForm({ ...form, course_of_study: e.target.value })}
+                />
+              </div>
             </div>
-            <datalist id="universities">{UNIVERSITIES.map((u) => <option key={u} value={u} />)}</datalist>
-            <datalist id="courses">{COURSES.map((c) => <option key={c} value={c} />)}</datalist>
+            <div className="row g-3 mb-3">
+              <div className="col-md-6">
+                <label className="fw-semibold small mb-1 d-block">Level</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="e.g. 300 Level"
+                  value={form.level}
+                  onChange={(e) => setForm({ ...form, level: e.target.value })}
+                />
+              </div>
+              <div className="col-md-6">
+                <label className="fw-semibold small mb-1 d-block">CGPA</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="e.g. 4.50"
+                  value={form.cgpa}
+                  onChange={(e) => setForm({ ...form, cgpa: e.target.value })}
+                />
+              </div>
+            </div>
           </div>
         )}
 
@@ -413,12 +367,6 @@ function Apply() {
               <dd>{form.phone_number}</dd>
               <dt className="text-muted">Date of Birth</dt>
               <dd>{form.date_of_birth}</dd>
-              <dt className="text-muted">Programme and Track</dt>
-              <dd className="text-capitalize">{openProgrammes.find((p) => String(p.id) === form.programme)?.name} · {form.track}</dd>
-              <dt className="text-muted">Location</dt>
-              <dd>{form.state}, {form.country}</dd>
-              <dt className="text-muted">Academic Status</dt>
-              <dd className="text-capitalize">{form.academic_status}</dd>
               <dt className="text-muted">University</dt>
               <dd>{form.university}</dd>
               <dt className="text-muted">Course of Study</dt>
@@ -426,7 +374,7 @@ function Apply() {
               <dt className="text-muted">Level</dt>
               <dd>{form.level}</dd>
               <dt className="text-muted">CGPA</dt>
-              <dd>{form.cgpa} / {form.cgpa_scale}</dd>
+              <dd>{form.cgpa}</dd>
               <dt className="text-muted">Statement of purpose</dt>
               <dd>{statementOfPurpose?.name}</dd>
               <dt className="text-muted">Passport Photo</dt>
