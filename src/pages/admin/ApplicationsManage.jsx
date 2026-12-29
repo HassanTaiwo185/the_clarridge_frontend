@@ -4,6 +4,7 @@ import {
   updateApplicationStatus,
   deleteApplication,
 } from "../../api/applications";
+import { getPublicProgrammes } from "../../api/public";
 
 import ConfirmDialog from "../../components/ConfirmDialog";
 import ImagePreviewModal from "../../components/ImagePreviewModal";
@@ -26,6 +27,12 @@ function ApplicationsManage() {
   const [error, setError] = useState("");
 
   const [statusFilter, setStatusFilter] = useState("all");
+  const [programmeFilter, setProgrammeFilter] = useState("all");
+  const [programmes, setProgrammes] = useState([]);
+
+  useEffect(() => {
+    getPublicProgrammes().then((res) => setProgrammes(res.data)).catch(() => {});
+  }, []);
 
   const [selectedApp, setSelectedApp] = useState(null);
   const [previewPhoto, setPreviewPhoto] = useState(null);
@@ -105,16 +112,17 @@ function ApplicationsManage() {
     }
   };
 
-  const pendingCount = applications.filter(
-    (a) => a.status === "pending"
-  ).length;
+  const inProgramme =
+    programmeFilter === "all"
+      ? applications
+      : applications.filter((a) => String(a.programme) === programmeFilter);
+
+  const pendingCount = inProgramme.filter((a) => a.status === "pending").length;
 
   const filteredApplications =
     statusFilter === "all"
-      ? applications
-      : applications.filter(
-          (a) => a.status === statusFilter
-        );
+      ? inProgramme
+      : inProgramme.filter((a) => a.status === statusFilter);
 
   return (
     <div>
@@ -131,10 +139,24 @@ function ApplicationsManage() {
       {!loading && (
         <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
           <p className="text-muted mb-0">
-            {applications.length} application
-            {applications.length !== 1 ? "s" : ""} ·{" "}
+            {inProgramme.length} application
+            {inProgramme.length !== 1 ? "s" : ""} ·{" "}
             {pendingCount} pending review
           </p>
+
+          <div className="d-flex flex-wrap gap-2">
+          <select
+            aria-label="Programme"
+            className="form-select form-select-sm"
+            style={{ width: "auto" }}
+            value={programmeFilter}
+            onChange={(e) => setProgrammeFilter(e.target.value)}
+          >
+            <option value="all">All Programmes</option>
+            {programmes.map((p) => (
+              <option key={p.id} value={String(p.id)}>{p.name}</option>
+            ))}
+          </select>
 
           <select
             className="form-select form-select-sm"
@@ -160,6 +182,7 @@ function ApplicationsManage() {
               Approved
             </option>
           </select>
+          </div>
         </div>
       )}
 

@@ -69,6 +69,19 @@ const cgpaBy = (rows, key) => unique(rows, key)
   .map((name) => ({ name, ...cgpaSummary(rows.filter((r) => r[key] === name)) }))
   .filter((g) => g.count);
 
+// One name per university/course: ignore capitals, punctuation, spaces and "&" vs "and"
+export function mergeSpellings(rows) {
+  for (const key of ["university", "course"]) {
+    const seen = new Map();
+    for (const r of rows) {
+      const id = r[key].toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+      if (!seen.has(id)) seen.set(id, r[key]);
+      r[key] = seen.get(id);
+    }
+  }
+  return rows;
+}
+
 export function buildReport(rows) {
   const keys = ["programme", "track", "country", "state", "zone", "university", "course", "academic_status", "degree_class"];
   const count = (s) => rows.filter((r) => r.academic_status === s).length;

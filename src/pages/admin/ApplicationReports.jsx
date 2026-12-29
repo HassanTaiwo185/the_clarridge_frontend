@@ -3,7 +3,8 @@ import * as XLSX from "xlsx";
 import api from "../../api/axios";
 import { getApplications } from "../../api/applications";
 import { getPublicProgrammes } from "../../api/public";
-import { buildReport, toRow, unique } from "../../utils/applicationReport";
+import { COUNTRIES } from "../../utils/countries";
+import { buildReport, toRow, mergeSpellings, unique } from "../../utils/applicationReport";
 
 const SECTIONS = [["programme", "Programmes"], ["track", "Tracks"], ["university", "Universities (ranked)"],
   ["course", "Courses (ranked)"], ["country", "Countries"], ["state", "States"], ["zone", "Geopolitical zones"],
@@ -62,14 +63,20 @@ export default function ApplicationReports() {
       .then(([apps, programmes]) => {
         const names = Object.fromEntries(programmes.data.map((p) => [p.id, p.name]));
         setProgrammes(programmes.data);
-        setRows(apps.data.map((a) => toRow(a, names)));
+        setRows(mergeSpellings(apps.data.map((a) => toRow(a, names))));
       })
       .catch(() => setError("Unable to load applications. Please try again."));
   }, [version]);
 
   const year = (r) => r.date_applied.slice(0, 4);
-  const shown = (rows || []).filter((r) =>
-    Object.entries(filters).every(([key, value]) => !value || (key === "year" ? year(r) : r[key]) === value));
+  const value = (r, key) => (key === "year" ? year(r) : r[key]);
+  // Dropdown filters accept typed text too, so match partially and ignore capitals
+  const matches = (r, [key, wanted]) => {
+    if (!wanted) return true;
+    if (key === "programme") return r.programme === wanted;
+    return value(r, key).toLowerCase().includes(wanted.trim().toLowerCase());
+  };
+  const shown = (rows || []).filter((r) => Object.entries(filters).every((f) => matches(r, f)));
 
   const download = (type) => {
     // Stop applicant text being run as a formula when a CSV is opened in Excel
@@ -101,8 +108,18 @@ export default function ApplicationReports() {
   if (!rows) return <p className="text-muted">Loading report...</p>;
 
   const data = buildReport(shown);
-  const options = Object.fromEntries(["programme", "country", "university", "course"].map((k) => [k, unique(rows, k)]));
-  options.year = [...new Set(rows.map(year))].sort();
+  // Universities and courses come only from the chosen programme's applications, each listed once
+  const inProgramme = rows.filter((r) => !filters.programme || r.programme === filters.programme);
+  const listed = (key) => unique(inProgramme, key).filter((v) => v !== "Unknown");
+  const thisYear = new Date().getFullYear();
+  const options = {
+    year: Array.from({ length: thisYear - 2026 + 5 }, (_, i) => String(2026 + i)),
+    country: COUNTRIES,
+    university: listed("university"),
+    course: listed("course"),
+  };
+  const years = [...new Set(rows.map(year))].sort();
+
   const cards = [["Total applications", data.total], ["Average CGPA (5.0)", data.cgpa.average],
     ["Median CGPA", data.cgpa.median], ["Highest / Lowest", data.cgpa.count ? `${data.cgpa.highest} / ${data.cgpa.lowest}` : null],
     ["Undergrad : Graduate", data.undergraduate_to_graduate]];
@@ -111,12 +128,18 @@ export default function ApplicationReports() {
     <div>
       <h3 className="text-navy mb-3">Application Reports</h3>
       <div className="d-flex flex-wrap gap-2 mb-3">
-        {["programme", "year", "country", "university", "course"].map((key) => (
-          <select key={key} aria-label={key} className="form-select form-select-sm w-auto" value={filters[key] || ""}
-            onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}>
-            <option value="">All: {key}</option>
-            {options[key].map((o) => <option key={o}>{o}</option>)}
-          </select>
+        <select aria-label="programme" className="form-select form-select-sm w-auto" value={filters.programme || ""}
+          onChange={(e) => setFilters({ ...filters, programme: e.target.value, university: "", course: "" })}>
+          <option value="">All: programme</option>
+          {unique(rows, "programme").map((o) => <option key={o}>{o}</option>)}
+        </select>
+        {["year", "country", "university", "course"].map((key) => (
+          <span key={key}>
+            <input aria-label={key} list={`options-${key}`} className="form-control form-control-sm"
+              placeholder={`All: ${key} (pick or type)`} value={filters[key] || ""}
+              onChange={(e) => setFilters({ ...filters, [key]: e.target.value })} />
+            <datalist id={`options-${key}`}>{options[key].map((o) => <option key={o} value={o} />)}</datalist>
+          </span>
         ))}
         <button type="button" className="btn btn-sm btn-navy" onClick={() => download("xlsx")}>Export Excel</button>
         <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => download("csv")}>Export CSV</button>
@@ -136,12 +159,12 @@ export default function ApplicationReports() {
       <div className="bg-white border rounded p-3 mb-3 table-responsive">
         <h6 className="text-navy fw-bold">Year-on-year by programme</h6>
         <table className="table table-sm small mb-0">
-          <thead><tr><th>Programme</th>{options.year.map((y) => <th key={y}>{y}</th>)}</tr></thead>
+          <thead><tr><th>Programme</th>{years.map((y) => <th key={y}>{y}</th>)}</tr></thead>
           <tbody>
             {unique(shown, "programme").map((name) => (
               <tr key={name}>
                 <td>{name}</td>
-                {options.year.map((y) => <td key={y}>{shown.filter((r) => r.programme === name && year(r) === y).length}</td>)}
+                {years.map((y) => <td key={y}>{shown.filter((r) => r.programme === name && year(r) === y).length}</td>)}
               </tr>
             ))}
           </tbody>
