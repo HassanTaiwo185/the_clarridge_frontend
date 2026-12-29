@@ -657,7 +657,7 @@ function Home() {
                       ? { backgroundColor: "#adb5bd", borderColor: "#adb5bd", color: "#fff" }
                       : { backgroundColor: "var(--clarridge-gold)", borderColor: "var(--clarridge-gold)", color: "#fff" }
                   }
-                  onClick={() => navigate("/apply")}
+                  onClick={() => navigate(`/apply?programme=${selectedProgramme.id}`)}
                 >
                   Apply Now
                 </button>

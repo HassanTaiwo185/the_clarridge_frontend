@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import PublicNavbar from "../components/PublicNavbar";
 import { submitApplication } from "../api/applications";
+import { getPublicProgrammes } from "../api/public";
 
 const STEPS = ["Personal Info", "Documents", "Review"];
 const MAX_FILE_SIZE_MB = 5;
@@ -10,6 +11,21 @@ const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 function Apply() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
+  const [searchParams] = useSearchParams();
+  const [programme, setProgramme] = useState(searchParams.get("programme") || "");
+  const [openProgrammes, setOpenProgrammes] = useState([]);
+
+  useEffect(() => {
+    getPublicProgrammes()
+      .then((res) => {
+        const open = res.data.filter((p) => p.status === "open");
+        setOpenProgrammes(open);
+        // keep the programme from the link if it's open; pick the only one automatically
+        setProgramme((current) =>
+          open.some((p) => String(p.id) === current) ? current : open.length === 1 ? String(open[0].id) : "");
+      })
+      .catch(() => setError("Unable to load programmes. Please refresh the page."));
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -80,6 +96,10 @@ function Apply() {
 
   const validateStep = () => {
     if (currentStep === 0) {
+      if (!programme) {
+        setError("Please choose the programme you're applying to.");
+        return false;
+      }
       if (
         !form.full_name.trim() ||
         !form.email.trim() ||
@@ -119,6 +139,7 @@ function Apply() {
     setError("");
     try {
       const data = new FormData();
+      data.append("programme", programme);
       data.append("full_name", form.full_name);
       data.append("email", form.email);
       data.append("phone_number", form.phone_number);
@@ -194,6 +215,13 @@ function Apply() {
         {currentStep === 0 && (
           <div>
             <h4 className="text-navy fw-normal mb-4">Personal Information</h4>
+            <div className="mb-3">
+              <label htmlFor="programme" className="fw-semibold small mb-1 d-block">Programme</label>
+              <select id="programme" className="form-select" value={programme} onChange={(e) => setProgramme(e.target.value)}>
+                <option value="">{openProgrammes.length ? "Select..." : "No programme is open right now"}</option>
+                {openProgrammes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </div>
             <div className="row g-3 mb-3">
               <div className="col-md-6">
                 <label className="fw-semibold small mb-1 d-block">Full Name</label>

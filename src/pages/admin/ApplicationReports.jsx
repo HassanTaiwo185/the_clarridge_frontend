@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import * as XLSX from "xlsx";
+import api from "../../api/axios";
 import { getApplications } from "../../api/applications";
 import { getPublicProgrammes } from "../../api/public";
 import { buildReport, toRow, unique } from "../../utils/applicationReport";
@@ -51,15 +52,20 @@ export default function ApplicationReports() {
   const [filters, setFilters] = useState({});
   const [rows, setRows] = useState(null);
   const [error, setError] = useState("");
+  const [programmes, setProgrammes] = useState([]);
+  const [target, setTarget] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     Promise.all([getApplications(), getPublicProgrammes().catch(() => ({ data: [] }))])
       .then(([apps, programmes]) => {
         const names = Object.fromEntries(programmes.data.map((p) => [p.id, p.name]));
+        setProgrammes(programmes.data);
         setRows(apps.data.map((a) => toRow(a, names)));
       })
       .catch(() => setError("Unable to load applications. Please try again."));
-  }, []);
+  }, [version]);
 
   const year = (r) => r.date_applied.slice(0, 4);
   const shown = (rows || []).filter((r) =>
@@ -73,6 +79,22 @@ export default function ApplicationReports() {
     const book = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(book, sheet, "Applications");
     XLSX.writeFile(book, `applications.${type}`, { bookType: type });
+  };
+
+  const unlinked = shown.filter((r) => r.programme === "Unknown");
+
+  const assign = async () => {
+    const name = programmes.find((p) => String(p.id) === target)?.name;
+    if (!window.confirm(`Link ${unlinked.length} application(s) to ${name}?`)) return;
+    setSaving(true);
+    try {
+      for (const r of unlinked) await api.patch(`/applications/${r.id}/`, { programme: Number(target) });
+    } catch {
+      window.alert("Some applications couldn't be linked. Please try again.");
+    } finally {
+      setSaving(false);
+      setVersion((v) => v + 1);
+    }
   };
 
   if (error) return <div className="alert alert-danger">{error}</div>;
@@ -98,6 +120,32 @@ export default function ApplicationReports() {
         ))}
         <button type="button" className="btn btn-sm btn-navy" onClick={() => download("xlsx")}>Export Excel</button>
         <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => download("csv")}>Export CSV</button>
+      </div>
+      {unlinked.length > 0 && (
+        <div className="alert alert-warning d-flex flex-wrap align-items-center gap-2 small">
+          <span>{unlinked.length} application(s) shown have no programme. Filter by year first if they belong to different programmes.</span>
+          <select aria-label="Programme to link" className="form-select form-select-sm w-auto" value={target} onChange={(e) => setTarget(e.target.value)}>
+            <option value="">Choose programme</option>
+            {programmes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <button type="button" className="btn btn-sm btn-navy" disabled={!target || saving} onClick={assign}>
+            {saving ? "Linking..." : "Link them"}
+          </button>
+        </div>
+      )}
+      <div className="bg-white border rounded p-3 mb-3 table-responsive">
+        <h6 className="text-navy fw-bold">Year-on-year by programme</h6>
+        <table className="table table-sm small mb-0">
+          <thead><tr><th>Programme</th>{options.year.map((y) => <th key={y}>{y}</th>)}</tr></thead>
+          <tbody>
+            {unique(shown, "programme").map((name) => (
+              <tr key={name}>
+                <td>{name}</td>
+                {options.year.map((y) => <td key={y}>{shown.filter((r) => r.programme === name && year(r) === y).length}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
       <div className="row g-3 mb-3">
         {cards.map(([label, value]) => (

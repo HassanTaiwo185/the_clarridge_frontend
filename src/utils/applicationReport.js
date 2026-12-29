@@ -36,7 +36,7 @@ export function toRow(a, programmeNames) {
   const [cgpa, scale] = parseCgpa(a.cgpa, a.cgpa_scale);
   const level = (a.level || "").match(/[1-7]00/);
   return {
-    full_name: a.full_name, email: a.email, phone: a.phone_number,
+    id: a.id, full_name: a.full_name, email: a.email, phone: a.phone_number,
     date_applied: (a.date_applied || "").slice(0, 10), status: a.status,
     programme: programmeNames[a.programme] || UNKNOWN, track: capital(a.track),
     country: a.country || UNKNOWN, state: a.state || UNKNOWN, zone: a.geopolitical_zone || UNKNOWN,
