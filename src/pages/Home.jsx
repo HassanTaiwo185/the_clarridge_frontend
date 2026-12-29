@@ -243,7 +243,11 @@ function Home() {
       setStoryForm({ submitted_by: "", programme: "", content: "" });
     } catch (err) {
       const backendData = err.response?.data;
-      if (backendData) {
+      if (err.response?.status === 429) {
+        setStoryError("You've shared several stories recently. Thank you! Please try again in about an hour.");
+      } else if (err.response?.status >= 500) {
+        setStoryError("We couldn't receive your story just now. Please try again in a few minutes.");
+      } else if (backendData) {
         const firstError = Object.values(backendData)[0];
         setStoryError(Array.isArray(firstError) ? firstError[0] : String(firstError));
       } else {
