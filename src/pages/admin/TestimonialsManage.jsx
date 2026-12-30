@@ -24,7 +24,6 @@ function TestimonialsManage() {
   const [selectedTestimonial, setSelectedTestimonial] = useState(null);
 
   const loadTestimonials = async () => {
-    setLoading(true);
     try {
       const res = await getTestimonials();
       setTestimonials(res.data);

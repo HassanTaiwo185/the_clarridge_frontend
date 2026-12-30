@@ -14,6 +14,9 @@ function TeamManage() {
   const [form, setForm] = useState({ name: "", office: "", contact: "", bio: "" });
   const [newPhotoFile, setNewPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
+
+  // Free the previous preview's memory when it changes or the page closes
+  useEffect(() => () => { if (photoPreview?.startsWith("blob:")) URL.revokeObjectURL(photoPreview); }, [photoPreview]);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -22,7 +25,6 @@ function TeamManage() {
   const [previewPhoto, setPreviewPhoto] = useState(null);
 
   const loadMembers = async () => {
-    setLoading(true);
     try {
       const res = await getTeamMembers();
       setMembers(res.data);

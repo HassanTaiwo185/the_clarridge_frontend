@@ -44,7 +44,6 @@ function ApplicationsManage() {
     useState(null);
 
   const loadApplications = async () => {
-    setLoading(true);
     setError("");
 
     try {

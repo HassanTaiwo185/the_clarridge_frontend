@@ -11,7 +11,6 @@ function ImpactManage() {
   const [confirmSave, setConfirmSave] = useState(false);
 
   const loadStats = async () => {
-    setLoading(true);
     try {
       const res = await getImpactStats();
       setForm({

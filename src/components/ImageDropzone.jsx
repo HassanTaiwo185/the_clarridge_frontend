@@ -1,8 +1,11 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 
 function ImageDropzone({ currentImageUrl, onFileSelect }) {
   const [dragActive, setDragActive] = useState(false);
   const [preview, setPreview] = useState(null);
+
+  // Free the previous preview's memory when it changes or the page closes
+  useEffect(() => () => { if (preview?.startsWith("blob:")) URL.revokeObjectURL(preview); }, [preview]);
   const inputRef = useRef(null);
 
   const handleFile = (file) => {

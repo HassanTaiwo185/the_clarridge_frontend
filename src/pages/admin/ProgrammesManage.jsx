@@ -28,7 +28,6 @@ function ProgrammesManage() {
   const [previewProgramme, setPreviewProgramme] = useState(null);
 
   const loadProgrammes = async () => {
-    setLoading(true);
     try {
       const res = await getProgrammes();
       setProgrammes(res.data);

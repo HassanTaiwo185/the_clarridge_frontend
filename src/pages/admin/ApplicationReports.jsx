@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import * as XLSX from "xlsx";
 import api from "../../api/axios";
 import { getApplications } from "../../api/applications";
 import { getPublicProgrammes } from "../../api/public";
@@ -78,7 +77,8 @@ export default function ApplicationReports() {
   };
   const shown = (rows || []).filter((r) => Object.entries(filters).every((f) => matches(r, f)));
 
-  const download = (type) => {
+  const download = async (type) => {
+    const XLSX = await import("xlsx"); // large: load only when exporting
     // Stop applicant text being run as a formula when a CSV is opened in Excel
     const safe = (v) => (type === "csv" && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
     const sheet = XLSX.utils.json_to_sheet(

@@ -1,37 +1,39 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import Home from '../pages/Home';
-import Signup from '../pages/Signup';
-import VerifyEmail from '../pages/VerifyEmail';
-import Login from '../pages/Login';
-import ForgotPassword from '../pages/ForgotPassword';
-import EmailVerifiedConfirmation from '../pages/EmailVerifiedConfirmation';
-import Dashboard from '../pages/Dashboard';
 import AdminRoute from './AdminRoute';
-import AdminLayout from '../layouts/AdminLayout';
-import DashboardOverview from '../pages/admin/DashboardOverview';
-import ProgrammesManage from '../pages/admin/ProgrammesManage';
-import ApplicationsManage from '../pages/admin/ApplicationsManage';
-import CollegiumManage from '../pages/admin/CollegiumManage';
-import TestimonialsManage from '../pages/admin/TestimonialsManage';
-import ArticlesManage from '../pages/admin/ArticlesManage';
-import UsersManage from '../pages/admin/UsersManage';
-import SettingsPage from '../pages/admin/SettingsPage';
-import OpportunitiesManage from '../pages/admin/OpportunitiesManage';
-import CalendarManage from '../pages/admin/CalendarManage';
-import Programmes from '../pages/Programmes';
-import ObservatoryManage from '../pages/admin/ObservatoryManage';
-import ObservatoryPostDetail from '../pages/ObservatoryPostDetail';
-import Opportunities from '../pages/Opportunities';
-import Apply from '../pages/Apply';
-import ApplyConfirmation from '../pages/ApplyConfirmation';
-import Articles from '../pages/Articles';
-import ArticleDetail from '../pages/ArticleDetail';
-import Calendar from '../pages/Calendar';
-import Donate from '../pages/Donate';
-import NotFound from '../pages/NotFound';
-import TeamManage from '../pages/admin/TeamManage';
-import ImpactManage from '../pages/admin/ImpactManage';
-import ApplicationReports from '../pages/admin/ApplicationReports';
+
+const Signup = lazy(() => import('../pages/Signup'));
+const VerifyEmail = lazy(() => import('../pages/VerifyEmail'));
+const Login = lazy(() => import('../pages/Login'));
+const ForgotPassword = lazy(() => import('../pages/ForgotPassword'));
+const EmailVerifiedConfirmation = lazy(() => import('../pages/EmailVerifiedConfirmation'));
+const Dashboard = lazy(() => import('../pages/Dashboard'));
+const AdminLayout = lazy(() => import('../layouts/AdminLayout'));
+const DashboardOverview = lazy(() => import('../pages/admin/DashboardOverview'));
+const ProgrammesManage = lazy(() => import('../pages/admin/ProgrammesManage'));
+const ApplicationsManage = lazy(() => import('../pages/admin/ApplicationsManage'));
+const CollegiumManage = lazy(() => import('../pages/admin/CollegiumManage'));
+const TestimonialsManage = lazy(() => import('../pages/admin/TestimonialsManage'));
+const ArticlesManage = lazy(() => import('../pages/admin/ArticlesManage'));
+const UsersManage = lazy(() => import('../pages/admin/UsersManage'));
+const SettingsPage = lazy(() => import('../pages/admin/SettingsPage'));
+const OpportunitiesManage = lazy(() => import('../pages/admin/OpportunitiesManage'));
+const CalendarManage = lazy(() => import('../pages/admin/CalendarManage'));
+const Programmes = lazy(() => import('../pages/Programmes'));
+const ObservatoryManage = lazy(() => import('../pages/admin/ObservatoryManage'));
+const ObservatoryPostDetail = lazy(() => import('../pages/ObservatoryPostDetail'));
+const Opportunities = lazy(() => import('../pages/Opportunities'));
+const Apply = lazy(() => import('../pages/Apply'));
+const ApplyConfirmation = lazy(() => import('../pages/ApplyConfirmation'));
+const Articles = lazy(() => import('../pages/Articles'));
+const ArticleDetail = lazy(() => import('../pages/ArticleDetail'));
+const Calendar = lazy(() => import('../pages/Calendar'));
+const Donate = lazy(() => import('../pages/Donate'));
+const NotFound = lazy(() => import('../pages/NotFound'));
+const TeamManage = lazy(() => import('../pages/admin/TeamManage'));
+const ImpactManage = lazy(() => import('../pages/admin/ImpactManage'));
+const ApplicationReports = lazy(() => import('../pages/admin/ApplicationReports'));
 
 
 
@@ -43,6 +45,7 @@ import ApplicationReports from '../pages/admin/ApplicationReports';
 
 export default function AppRoutes() {
   return (
+    <Suspense fallback={<div className="text-center py-5"><div className="spinner-border" role="status"><span className="visually-hidden">Loading...</span></div></div>}>
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/programmes" element={<Programmes />} />
@@ -87,5 +90,6 @@ export default function AppRoutes() {
 
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </Suspense>
   );
 }

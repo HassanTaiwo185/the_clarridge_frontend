@@ -44,7 +44,6 @@ function ObservatoryManage() {
   const [confirmDeleteSlug, setConfirmDeleteSlug] = useState(null);
 
   const loadPosts = async () => {
-    setLoading(true);
     try {
       const res = await getObservatoryPosts();
       setPosts(res.data);

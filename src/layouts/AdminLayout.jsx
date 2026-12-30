@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { isCurrentUserSuperuser } from "../utils/jwt";
 
 const navItems = [
@@ -49,6 +49,8 @@ function SidebarNav({ onLinkClick }) {
 
 function AdminLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { pathname } = useLocation();
+  const pageTitle = navItems.find((item) => item.path === pathname)?.label ?? "Admin";
 
   return (
     <div style={{ display: "flex", height: "100vh", width: "100vw", overflow: "hidden" }}>
@@ -106,7 +108,7 @@ function AdminLayout() {
               <div className="text-uppercase small" style={{ opacity: 0.7, letterSpacing: "1px" }}>
                 Admin
               </div>
-              <h5 className="mb-0 fw-normal">Admin — Dashboard Overview</h5>
+              <h5 className="mb-0 fw-normal">Admin — {pageTitle}</h5>
             </div>
           </div>
 

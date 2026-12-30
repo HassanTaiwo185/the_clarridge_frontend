@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { getMyProfile, updateMyProfile, changeMyPassword, logoutUser } from "../../api/account";
 import { ACCESS_TOKEN, REFRESH_TOKEN } from "../../api/constants";
@@ -24,6 +24,9 @@ function SettingsPage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileSuccess, setProfileSuccess] = useState("");
   const [showPhotoPreview, setShowPhotoPreview] = useState(false);
+  // One URL per chosen file (it used to create a new one on every re-render, e.g. each keystroke)
+  const newPhotoUrl = useMemo(() => (newPhoto ? URL.createObjectURL(newPhoto) : null), [newPhoto]);
+  useEffect(() => () => { if (newPhotoUrl) URL.revokeObjectURL(newPhotoUrl); }, [newPhotoUrl]);
 
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [passwordForm, setPasswordForm] = useState({
@@ -36,7 +39,6 @@ function SettingsPage() {
   const [passwordSuccess, setPasswordSuccess] = useState("");
 
   const loadProfile = async () => {
-    setLoadingProfile(true);
     try {
       const res = await getMyProfile();
       setProfile(res.data);
@@ -250,7 +252,7 @@ function SettingsPage() {
         <form onSubmit={handleProfileSave} className="pt-3">
           <div className="mb-3 text-center">
             <img
-              src={newPhoto ? URL.createObjectURL(newPhoto) : profile.passport_photo}
+              src={newPhotoUrl ?? profile.passport_photo}
               alt="Preview"
               style={{ width: "80px", height: "80px", borderRadius: "50%", objectFit: "cover" }}
             />

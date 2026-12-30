@@ -14,7 +14,6 @@ function UsersManage() {
   const [confirmAction, setConfirmAction] = useState(null); // { type: 'approve', user }
 
   const loadUsers = async () => {
-    setLoading(true);
     try {
       const res = await getAllUsers();
       setUsers(res.data);

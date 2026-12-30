@@ -14,6 +14,7 @@ function Apply() {
   const [searchParams] = useSearchParams();
   const [programme, setProgramme] = useState(searchParams.get("programme") || "");
   const [openProgrammes, setOpenProgrammes] = useState([]);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     getPublicProgrammes()
@@ -27,7 +28,6 @@ function Apply() {
       .catch(() => setError("Unable to load programmes. Please refresh the page."));
   }, []);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
 
   const [form, setForm] = useState({
     full_name: "",

@@ -27,7 +27,6 @@ function CalendarManage() {
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
   const loadEvents = async () => {
-    setLoading(true);
     try {
       const res = await getCalendarEvents();
       setEvents(res.data);

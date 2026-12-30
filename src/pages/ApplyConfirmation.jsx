@@ -5,7 +5,8 @@ function ApplyConfirmation() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const referenceNumber = String(Math.floor(100000 + Math.random() * 900000));
+  // The number Apply.jsx built from the saved application; absent if the page is opened directly
+  const referenceNumber = location.state?.referenceNumber;
 
   return (
     <div>

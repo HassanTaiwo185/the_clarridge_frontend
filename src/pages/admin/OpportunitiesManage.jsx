@@ -44,7 +44,6 @@ function OpportunitiesManage() {
   const [confirmDeleteSlug, setConfirmDeleteSlug] = useState(null);
 
   const loadOpportunities = async () => {
-    setLoading(true);
     try {
       const res = await getOpportunities();
       setOpportunities(res.data);

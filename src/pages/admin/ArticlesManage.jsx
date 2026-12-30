@@ -23,6 +23,9 @@ function ArticlesManage() {
   const [pdfFile, setPdfFile] = useState(null);
   const [coverImageFile, setCoverImageFile] = useState(null);
   const [coverImagePreview, setCoverImagePreview] = useState(null);
+
+  // Free the previous preview's memory when it changes or the page closes
+  useEffect(() => () => { if (coverImagePreview?.startsWith("blob:")) URL.revokeObjectURL(coverImagePreview); }, [coverImagePreview]);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -30,7 +33,6 @@ function ArticlesManage() {
   const [confirmDeleteSlug, setConfirmDeleteSlug] = useState(null);
 
   const loadArticles = async () => {
-    setLoading(true);
     try {
       const res = await getArticles();
       setArticles(res.data);
